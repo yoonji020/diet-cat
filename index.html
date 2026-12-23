@@ -142,7 +142,6 @@ dialog label{display:block;font-size:15px;color:var(--soft);margin-top:12px}dial
 <div class="act"><button type="button" id="ddel" class="line">삭제</button><button type="button" id="dx" class="line">닫기</button><button class="main">저장</button></div></form></dialog>
 
 <dialog id="set" aria-labelledby="sh"><form id="sform"><h2 id="sh">설정</h2>
-<label class="ck"><input id="skc" type="checkbox"><span>칼로리 보기<small>먹은 것을 1인분 기준으로 대략 계산해</small></span></label>
 <label class="ck"><input id="son" type="checkbox"><span>공복 시간 표시<small>먹지 않는 시간을 시계에 회색으로 보여줘</small></span></label>
 <div id="stime" class="two"><label>공복 시작<input id="sstart" type="time" required></label><label>공복 끝<input id="send" type="time" required></label></div>
 <h2 style="margin-top:24px">백업</h2><p class="soft">기록은 이 폰에만 저장돼. 폰을 바꾸거나 앱을 지우기 전에 내보내 둬.</p>
@@ -160,7 +159,7 @@ dialog .ck{display:flex;align-items:center;gap:12px;font-size:16px;color:var(--i
 #dk{margin-top:12px;display:grid;gap:8px}#dk li{background:var(--box);border-radius:14px;padding:10px 12px}#dk .n{display:flex;justify-content:space-between;gap:10px;font-weight:650;line-height:1.35}#dk .n span:last-child{white-space:nowrap}#dk small{display:block;font-weight:400;font-size:14px;color:var(--soft)}
 #dk .x{display:flex;gap:6px;margin-top:8px}#dk .x button{flex:1;padding:0 4px;min-height:44px;background:var(--bg);border:1.5px solid var(--line);font-size:15px}#dk .x [aria-pressed=true]{background:var(--red);border-color:var(--red);color:var(--onred);font-weight:700}
 #dk .c{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:15px}#dk .c input{flex:1;height:44px;margin:0}#dk .c span{flex:none}
-#guide,#ask{background:var(--band);color:var(--on)}#ask p{margin-top:6px}#guide img{width:84px;height:84px;border-radius:20px;display:block}#guide h2{font-size:24px;line-height:1.25;margin:14px 0 4px}#guide ol{margin:14px 0 0;padding:0;list-style:none;counter-reset:n;display:grid;gap:8px}#guide li{counter-increment:n;display:flex;gap:12px;align-items:center;background:var(--chip);color:#261a10;border-radius:14px;padding:12px 14px;line-height:1.4}#guide li::before{content:counter(n);flex:none;width:28px;height:28px;border-radius:50%;background:#261a10;color:#fff;font-weight:700;display:grid;place-items:center}#guide .act button,#ask .act button{background:var(--chip);color:#261a10}#guide .act .main,#ask .act .main{background:var(--btn);color:var(--bton)}
+#guide{background:var(--band);color:var(--on)}#guide img{width:84px;height:84px;border-radius:20px;display:block}#guide h2{font-size:24px;line-height:1.25;margin:14px 0 4px}#guide ol{margin:14px 0 0;padding:0;list-style:none;counter-reset:n;display:grid;gap:8px}#guide li{counter-increment:n;display:flex;gap:12px;align-items:center;background:var(--chip);color:#261a10;border-radius:14px;padding:12px 14px;line-height:1.4}#guide li::before{content:counter(n);flex:none;width:28px;height:28px;border-radius:50%;background:#261a10;color:#fff;font-weight:700;display:grid;place-items:center}#guide .act button{background:var(--chip);color:#261a10}#guide .act .main{background:var(--btn);color:var(--bton)}
 #pd h2{margin-top:22px}
 #pview{position:sticky;top:-20px;z-index:1;margin:-20px -20px 0;height:216px;background:var(--band)}#pview #pet{border-radius:0}#pview #pet img{left:0;right:0;top:12%;height:76%;width:auto;margin:auto}
 #pdc{position:absolute;top:12px;right:12px;z-index:2;width:44px;height:44px;padding:0;border-radius:50%;background:var(--btn);color:var(--bton);display:grid;place-items:center}
@@ -174,7 +173,6 @@ dialog .ck{display:flex;align-items:center;gap:12px;font-size:16px;color:var(--i
 <h2>모자</h2><div id="phats" class="grid"></div>
 <div class="act"><button type="button" id="pdx" class="main">완료</button></div></dialog>
 <dialog id="guide" aria-labelledby="gh"><img src="icon-180.png" alt=""><h2 id="gh"></h2><p id="gp"></p><ol id="gl"></ol><div class="act"><button type="button" id="gx">나중에</button><button type="button" id="ggo" class="main" autofocus></button></div></dialog>
-<dialog id="ask" aria-labelledby="ah"><h2 id="ah">칼로리도 볼래?</h2><p>먹은 것을 1인분 기준으로 대략 계산해서 보여줘. 안 봐도 고양이는 똑같이 찾아오고, 설정에서 언제든 바꿀 수 있어.</p><div class="act"><button type="button" id="ano" style="flex:1">안 볼래</button><button type="button" id="ayes" class="main">볼래</button></div></dialog>
 <dialog id="new" aria-labelledby="nh"><p id="nwhy" style="font-weight:650"></p><img id="nimg" alt=""><h2 id="nh"></h2><p id="nd" style="margin-top:4px"></p><div class="act"><button type="button" id="nx">나중에</button><button type="button" id="ngo" class="main" autofocus>같이 지내기</button></div></dialog>
 <div id="toast" role="status" popover="manual" hidden><span></span><button>되돌리기</button></div>
 
@@ -216,7 +214,7 @@ function match(q){q=q.trim().toLowerCase();if(!q)return[];const jamo=/^[ㄱ-ㅎ]
 const rSug=()=>{$('psug').innerHTML=match($('pfood').value).map(f=>`<button data-pick="${esc(f)}">${esc(f)}</button>`).join('')};
 const rFill=()=>{const q=$('dfood').value.trim(),o=q?match(q):S.edit?[]:often(slotOf($('dtime').value||hm()));$('dfreq').innerHTML=o.map(f=>`<button type="button" data-fill="${esc(f)}">${esc(f)}</button>`).join('')};
 // 칼로리: 기록에는 음식 이름과 배수(q)만 저장하고, 볼 때마다 계산한다. 직접 넣은 값(k)과 켜고 끄기(on)는 settings/foods에 둔다
-const kd=()=>D.settings.find(x=>x.id==='foods')||{},kon=()=>kd().on===true,own=()=>kd().k||{};
+const kd=()=>D.settings.find(x=>x.id==='foods')||{},kon=()=>true,own=()=>kd().k||{};
 const kday=d=>eaten(d).reduce((a,m)=>{const k=Kcal.meal(m,own());return{sum:a.sum+k.sum,miss:a.miss+k.miss,n:a.n+k.it.length}},{sum:0,miss:0,n:0});
 const ktext=k=>k.n&&k.miss<k.n?Kcal.total(k.sum):'',kmiss=k=>k.miss?`계산 못 한 음식 ${k.miss}개는 빠져 있어. 기록을 눌러 직접 넣을 수 있어.`:'';
 const kbox=k=>{const t=ktext(k);if(!kon()||!k.n)return'';return`<div><span>총 칼로리</span><b>${t?t.replace(/^약 /,'<i>약</i> ').replace('kcal','<i>kcal</i>'):'<i>모름</i>'}</b></div>${k.miss?`<p>${kmiss(k)}</p>`:''}`};
@@ -364,13 +362,11 @@ $('dform').onsubmit=async e=>{e.preventDefault();const food=$('dfood').value.tri
 $('pform').onsubmit=async e=>{e.preventDefault();if(await addPlan($('pfood').value)){$('pfood').value='';rSug()}};
 $('pfood').oninput=rSug;$('pslot').onchange=()=>rPlan();$('dtime').onchange=rFill;$('dfood').oninput=()=>{rFill();rK()};
 $('wform').onsubmit=async e=>{e.preventDefault();const f=$('wfood').value.trim();if(f&&await put('wishes',id(),{food:f}))$('wfood').value=''};
-$('openset').onclick=()=>{const c=cfg();$('sstart').value=c.start;$('send').value=c.end;$('skc').checked=kon();$('son').checked=c.on;$('stime').hidden=!c.on;$('set').showModal()};$('son').onchange=()=>$('stime').hidden=!$('son').checked;
-$('sform').onsubmit=async e=>{e.preventDefault();if(await put('settings','main',{on:$('son').checked,start:$('sstart').value,end:$('send').value})&&($('skc').checked===kon()||await put('settings','foods',{...clean(kd()),on:$('skc').checked})))$('set').close()};
+$('openset').onclick=()=>{const c=cfg();$('sstart').value=c.start;$('send').value=c.end;$('son').checked=c.on;$('stime').hidden=!c.on;$('set').showModal()};$('son').onchange=()=>$('stime').hidden=!$('son').checked;
+$('sform').onsubmit=async e=>{e.preventDefault();if(await put('settings','main',{on:$('son').checked,start:$('sstart').value,end:$('send').value}))$('set').close()};
 // 꾸미기 창을 여는 동안에는 고양이를 창 위쪽으로 옮겨 바뀌는 모습을 바로 보여준다
 function openDress(){$('pname').value=pet().name;rDress();$('pview').append($('pet'));cat?.fit(2.3,1.75);$('pd').showModal()}
-$('openpet').onclick=openDress;$('pd').addEventListener('close',()=>{$('stage').append($('pet'));cat?.fit(...FIT)});$('nx').onclick=()=>$('new').close();
-// 처음 한 번만 칼로리를 볼지 묻는다
-const askK=()=>{if(kd().on===undefined&&petdoc().first&&!document.querySelector('dialog[open]'))$('ask').showModal()};const setK=on=>{$('ask').close();put('settings','foods',{...clean(kd()),on})};$('ayes').onclick=()=>setK(true);$('ano').onclick=()=>setK(false);$('ask').addEventListener('cancel',()=>setK(false));$('pd').addEventListener('close',askK);$('pdc').onclick=()=>$('pd').close();
+$('openpet').onclick=openDress;$('pd').addEventListener('close',()=>{$('stage').append($('pet'));cat?.fit(...FIT)});$('nx').onclick=()=>$('new').close();$('pdc').onclick=()=>$('pd').close();
 const saveName=()=>{const n=$('pname').value.trim();if(n!==pet().name)savePet({name:n})};
 $('nform').onsubmit=e=>{e.preventDefault();$('pname').blur()};$('pname').onchange=saveName;$('pdx').onclick=()=>$('pd').close();
 const FIT=[2.75,1.66],tap=()=>{const s=now().st;s==='sleep'?feel('sleep','음냐',2500):s!=='eat'&&feel('happy','헤헤',2500)};
@@ -423,7 +419,7 @@ $('howto').hidden=home||!(ios||droid);$('howto').onclick=()=>{$('set').close();g
 
 load();db=local;
 if(!home&&(ios||droid)){let seen=0;try{seen=localStorage.getItem('guide');if(!inapp)localStorage.setItem('guide',1)}catch(e){}if(inapp||ios||!seen)guide()}
-emit();askK();navigator.storage?.persist?.();
+emit();navigator.storage?.persist?.();
 if('serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
