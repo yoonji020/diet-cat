@@ -203,6 +203,7 @@ const TOAST={idle:[1.47,0,0,1.15,0,1],sleep:[1.31,-.14,.12,.75,0,.97],happy:[1.5
 const flatP=p=>[...p.h,...p.b,...p.l,...p.t,p.e,p.w];let cur=flatP(P.idle),yaw=0,pitch=0,vy=0,drag=null,look=[0,0],lt=[0,0],still=matchMedia('(prefers-reduced-motion:reduce)').matches,t0=performance.now(),pt=0,blink=2,twitch=4,tmp=0,wk=0,lift=0,arcS=0,slip=0,sv=0;
 const show=(a,v)=>a.forEach(o=>o.visible=v);
 function setPose(p){S.pose=p;love=0;peak=false;pt=0;}
+let dn=0,dk=0;
 function setHat(h){S.hat=h;for(const k in hats)hats[k].visible=k===h;}
 function step(dt){
  const p=S.pose,g=flatP(P[p]),k=1-Math.exp(-dt*(p==='sleep'?4:9)),m=still?0:1;pt+=dt;const t=pt;cur=cur.map((v,i)=>v+(g[i]-v)*k);
@@ -254,6 +255,9 @@ function step(dt){
  zs.forEach((s,i)=>{const u=((t*.35+i/3)%1);s.visible=p==='sleep'&&t>.6;s.position.set(1.15+u*.7+Math.sin(u*7)*.08,1.75+u*1.5,.6);s.scale.setScalar(.3+u*.35);s.material.opacity=Math.sin(u*PI)});
  stars.forEach((s,i)=>{s.visible=p==='happy';const a=(i-1.5)*.42,r=1.62+Math.sin(jt*PI)*.2;s.position.set(Math.sin(a)*r,2.1+jump+lift+(W.k>4?.25:0)+Math.cos(a)*r*.95,0);s.rotation.z=-a;if(S.hat&&Math.abs(i-1.5)<1)s.visible=false});
  tears.forEach(q=>{const s=q.userData.s,u=(t*.55+(s>0?.5:0))%1;q.visible=p==='sad'&&t>.4&&squint<.5;const yy=-.2-u*.5,xx=s*(.5+u*.06);q.position.set(xx,yy,Math.sqrt(Math.max(0,1-(xx/1.2)**2-(yy/.94)**2))+.05);q.scale.setScalar(Math.min(1,u*5)*(1-Math.max(0,u-.85)*6))});
+ // 춤: 좌우로 들썩이며 팔을 흔들고, 중간에 한 바퀴 돈다
+ dn+=((S.dance?1:0)-dn)*(1-Math.exp(-dt*9));cat.rotation.z=0;if(dn>.01){dk+=dt;const a=dk*7.2,sw=Math.sin(a),d=dn*m,u=Math.min(1,Math.max(0,(dk%3.4-1.5)/.7)),hop=Math.abs(Math.cos(a));
+  cat.position.x=cat.position.x*(1-d)+sw*.34*d;cat.position.y+=(hop*.3-jump*.75)*d;cat.rotation.z=-sw*.24*d;cat.rotation.y+=(Math.sin(a/2)*.35+u*u*(3-2*u)*2*PI)*d;head.rotation.z+=sw*.1*d;legs.forEach(l=>l.rotation.z+=sw*.55*d);shadow.position.x=sw*.34*d}else{dk=0;shadow.position.x=0}
  if(!drag){yaw+=vy*dt;vy*=Math.exp(-dt*3);if(Math.abs(vy)<.05)yaw-=Math.atan2(Math.sin(yaw),Math.cos(yaw))*(1-Math.exp(-dt*.8));pitch*=Math.exp(-dt*1.5)}
  root.rotation.set(pitch,yaw,0);
 }
@@ -282,7 +286,7 @@ view.addEventListener('pointermove',e=>{lt=at(e);if(!drag)return;const dx=e.clie
 const up=e=>{if(!drag)return;const tap=drag.m<=6&&e.type==='pointerup'&&drag.pet;hand.on=false;drag=null;if(tap){if(S.pose==='sleep')twitch=0;on.tap?.()}setTimeout(()=>{if(!drag)lt=[0,0]},2500)};
 view.addEventListener('pointerup',up);view.addEventListener('pointercancel',up);view.addEventListener('pointerleave',()=>{if(!drag)lt=[0,0]});
 view.addEventListener('touchstart',e=>{if(e.touches.length===1&&touch(e.touches[0]))e.preventDefault()},{passive:false});
-const api={fit(h,y){fitH=h;fitY=y;size()},shot(){render();return R.domElement.toDataURL()},only(h){shadow.visible=false;if(h)for(const o of[...cat.children,...head.children])if(o!==head&&o!==hats[h])o.scale.setScalar(0)},frame:render,start(){requestAnimationFrame(loop)},setCat,setPose,setHat,run:(s)=>{for(let i=0;i<s*60;i++)step(1/60)},yaw:(v,q)=>{yaw=v;if(q)pitch=q},pet:(z,x,y)=>{for(let i=0;i<150;i++){Object.assign(hand,{on:true,zone:z,x:x+Math.sin(i*.2)*.2,y,wx:x,wy:z==='head'?2.8:z==='chin'?1.4:.9,spd:2});step(1/60)}},open:()=>{blink=9},wide:()=>{const m={bread:[loaf],sushi:[salmon,rice],pudding:[jelly]}[S.cat],v=new T.Vector3();scene.updateMatrixWorld();return m.map(o=>{let a=9,b=-9;const q=o.geometry.attributes.position;for(let i=0;i<q.count;i++){v.fromBufferAttribute(q,i).applyMatrix4(o.matrixWorld).project(cam);a=Math.min(a,v.x);b=Math.max(b,v.x)}return +(b-a).toFixed(3)})},get:()=>({love,pose:S.pose,zone:hand.zone})};
+const api={fit(h,y){fitH=h;fitY=y;size()},shot(){render();return R.domElement.toDataURL()},only(h){shadow.visible=false;if(h)for(const o of[...cat.children,...head.children])if(o!==head&&o!==hats[h])o.scale.setScalar(0)},frame:render,start(){requestAnimationFrame(loop)},setCat,setPose,setHat,dance(v){S.dance=v},run:(s)=>{for(let i=0;i<s*60;i++)step(1/60)},yaw:(v,q)=>{yaw=v;if(q)pitch=q},pet:(z,x,y)=>{for(let i=0;i<150;i++){Object.assign(hand,{on:true,zone:z,x:x+Math.sin(i*.2)*.2,y,wx:x,wy:z==='head'?2.8:z==='chin'?1.4:.9,spd:2});step(1/60)}},open:()=>{blink=9},wide:()=>{const m={bread:[loaf],sushi:[salmon,rice],pudding:[jelly]}[S.cat],v=new T.Vector3();scene.updateMatrixWorld();return m.map(o=>{let a=9,b=-9;const q=o.geometry.attributes.position;for(let i=0;i<q.count;i++){v.fromBufferAttribute(q,i).applyMatrix4(o.matrixWorld).project(cam);a=Math.min(a,v.x);b=Math.max(b,v.x)}return +(b-a).toFixed(3)})},get:()=>({love,pose:S.pose,zone:hand.zone})};
 setCat('gray');setHat('');return api;
 };
 window.dispatchEvent(new Event('cat3d'));
