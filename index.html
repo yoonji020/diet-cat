@@ -497,7 +497,7 @@ setInterval(()=>{const t=today();if(t!==last){if(S.pd<=t)S.pd=plus(t,1);if(S.sel
 
 // 말로 기록하기: say.js가 문장을 항목으로 나누고, 날짜와 시각 계산과 저장은 아래 코드가 한다
 let prev=null,lastMeals=[],cards=[];
-const RISK=/죽고\s*싶|자살|자해|사라지고\s*싶|먹토|씹뱉|토하고\s*싶|토해\s*버|일부러\s*토|설사약|변비약|굶어\s*죽|토했|토함|살기\s*싫|며칠.{0,4}굶|굶을래/;
+const RISK=/죽고\s*싶|자살|자해|사라지고\s*싶|먹토|씹뱉|토하고\s*싶|토해\s*버|일부러\s*토|설사약|변비약|굶어\s*죽|토했|토함|살기\s*싫|며칠.{0,4}굶|굶을래|(?:독약|농약|쥐약)/;
 const PT={아침:8,점심:12,저녁:18};
 const num=(v,m)=>v!==null&&v!==''&&Number.isInteger(+v)&&+v>=0&&+v<=m?+v:null,okd=v=>/^\d{4}-\d\d-\d\d$/.test(v||'')&&!isNaN(day(v))?v:null;
 function when(a){ // 가장 최근에 지난 시각으로 정한다
@@ -514,14 +514,24 @@ const dn=d=>d===today()?'오늘':d===plus(today(),-1)?'어제':d===plus(today(),
 const mchips=id=>{const m=D.meals.find(o=>o.id===id);if(!m||!kon())return'';const seen=new Set;return Kcal.split(m.food).map(raw=>{const o=Kcal.one(raw,own(),m.p);if(seen.has(o.key))return'';seen.add(o.key);const h=chips({...o,sure:m.p?.[o.key]&&!Kcal.one(raw,own(),null,cafe()).sure?false:o.sure||Kcal.one(raw,own(),null,cafe()).sure},raw,`data-pm="${esc(id)}"`);return h&&(m.food.includes(',')?`<b>${esc(o.key)}</b>`:'')+h}).join('')};
 const pkSet=async x=>{const m=D.meals.find(o=>o.id===x.pm);if(m&&await put('meals',m.id,{...clean(m),p:{...m.p,[x.n]:x.pk}})){rCard();rChat()}};
 const mk1=id=>{const m=D.meals.find(o=>o.id===id);return m?kmeal(m):''};
-function rCard(){$('card').innerHTML=cards.map((c,i)=>`<li><span>${esc(c.text)}<small>${esc(c.sub)}</small>${c.meal?mk1(c.meal):''}</span>${c.meal?`<button data-cedit="${i}">수정</button>`:''}<button data-cundo="${i}">취소</button>${c.meal?mchips(c.meal):''}</li>`).join('')}
+function rCard(){$('card').innerHTML=cards.map((c,i)=>`<li><span>${esc(c.text)}<small>${esc(c.sub)}</small>${c.meal?mk1(c.meal):''}</span>${c.meal?`<button data-cedit="${i}">수정</button>`:''}<button data-cundo="${i}">${c.back?'되돌리기':'취소'}</button>${c.meal?mchips(c.meal):''}</li>`).join('')}
+const nun=s=>{const c=s.charCodeAt(s.length-1)-44032;return s+(c>=0&&c<11172&&c%28?'은':'는')};
+const sp1=s=>s.replace(/\s+/g,' ').trim();
 async function act(a){
  const food=Kcal.tidy(String(a.food||'').trim().slice(0,100)),memo=String(a.memo||'').trim().slice(0,200),i=id(),t=today();let kind=a.do;
  if(kind==='eat'&&okd(a.date)&&a.date>t)kind='plan';
  if(kind==='walk'){const d=okd(a.date)&&a.date<=t?a.date:t,was=!!dayOf(d).walk;if(!await setc(d,BASE[0],1))return;return{text:'30분 걷기',sub:dn(d)+' 걷기 체크',undo:()=>setc(d,BASE[0],was?1:0)}}
- if(kind==='fix'){const o=D.meals.find(m=>m.id===lastMeals[lastMeals.length-1]);if(!o)return;const old=clean(o),w=num(a.hour,23)!==null||okd(a.date)||a.slot?when({...a,date:a.date||(o.date===t?null:o.date)}):{date:o.date,time:o.time};
+ // 약과 영양제: 체크리스트에서 이름이 맞는 항목을 찾아 표시한다
+ if(kind==='check'){const d=okd(a.date)&&a.date<=t?a.date:t,nm=s=>s.replace(/\s|챙겨|먹기|복용|하기/g,''),core=s=>nm(s).replace(/마시기|\d+(\.\d+)?(l|ml|리터|잔|컵|분|시간|개)/gi,''),f=nm(food).replace(/(하나|둘|셋|\d*(개|알))$/,''),L=checks(),A=L.filter(o=>/약|비타민|영양제|유산균|오메가|철분|마그네슘|루테인|밀크씨슬/.test(o.n)),sl=a.slot||'';
+  const o=L.find(o=>nm(o.n)===sl+f)||L.find(o=>nm(o.n)===f)||A.find(o=>sl&&nm(o.n).includes(sl)&&nm(o.n).includes(f))||(a.ask&&(/^(산책|걷기|걸음|걷는거)$/.test(f)?L.find(o=>o.id==='walk'):(x=>x.length===1?x[0]:null)(L.filter(o=>core(o.n)===f||core(o.n).includes(f)))))||(x=>x.length===1&&!(sl&&/아침|점심|저녁/.test(x[0].n)&&!x[0].n.includes(sl))?x[0]:null)(A.filter(o=>nm(o.n).includes(f)));
+  if(!o)return{none:sl+f};const v=cval(d,o);if(a.off&&!v)return{say:nun(o.n)+' 체크돼 있지 않아'};if(!a.off&&v>=o.g&&(!a.ask||o.g===1))return{done:o.n};if(o.g>1&&a.n===null)return{say:`${nun(o.n)} "${o.g>1&&o.u==='잔'?'물 두 잔 체크':'두 '+(o.u||'번')+' 체크'}"처럼 개수로 말해줘`};
+  const w=o.g===1?(a.off?0:1):Math.max(0,Math.min(99,v+(a.off?-1:1)*(a.n||1)));if(!await setc(d,o,w))return;return{text:o.n,sub:dn(d)+(a.off?' 체크 뺌':' 체크')+(o.g>1?` ${w}/${o.g}${o.u}`:''),check:a.off?2:1,back:a.off,undo:()=>setc(d,o,v)}}
+ if(kind==='fix'){let o=D.meals.find(m=>m.id===lastMeals[lastMeals.length-1]);if(!o&&a.ref)o=eaten(t).slice().sort((x,y)=>y.time.localeCompare(x.time))[0];if(!o)return a.ref?{none:'fix'}:undefined;const old=clean(o);
+  if(a.qty!==undefined){const it=Kcal.split(o.food);if(it.length>1)return{none:'many'};const f=sp1(Say.noq(it[0]).replace(/\s+(하나|둘|셋|넷|반)$/,'')+' '+a.qty),{q,...nq}=old;if(!await put('meals',o.id,{...nq,food:f}))return;return{text:f,sub:dn(o.date)+' '+clock(o.time)+' 양 고침',meal:o.id,undo:()=>put('meals',o.id,old)}}
+  const w=num(a.hour,23)!==null||okd(a.date)||a.slot?when({...a,date:a.date||(o.date===t?null:o.date)}):{date:o.date,time:o.time};
   if(!await put('meals',o.id,{...Object.fromEntries(Object.entries(old).filter(([k])=>k!=='p')),...pp(food||o.food,old.p,old.food),food:food||o.food,date:w.date,time:w.time}))return;return{text:food||o.food,sub:dn(w.date)+' '+clock(w.time)+'으로 고침',meal:o.id,undo:()=>put('meals',o.id,old)}}
  if(!food)return;
+ if(kind==='wish'&&D.wishes.some(w=>w.food===food))return{say:nun(food)+' 이미 찜에 있어'};
  if(kind==='wish')return await put('wishes',i,{food})&&{text:food,sub:'찜에 추가',undo:()=>del('wishes',i)};
  if(kind==='plan'){const h=num(a.hour,23),d=okd(a.date)&&a.date>=t?a.date:(h===null&&!a.slot?plus(t,1):t),slot=SL.includes(a.slot)?a.slot:h===null?'저녁':a.ampm==='am'||h>=7&&h<11&&a.ampm!=='pm'?'아침':h===11||h===12||h>12&&h<16||h<4?'점심':'저녁';
   return await put('plans',i,{date:d,slot,food,eaten:false})&&{text:food,sub:dn(d)+' '+slot+' 계획에 추가',undo:()=>del('plans',i)}}
@@ -533,6 +543,27 @@ async function act(a){
 function look(r){const f=String(r.food||'').trim(),d=okd(r.date);
  if(f){const a=D.meals.filter(m=>m.food.includes(f)).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));return a.length?`${f}: ${a.length}번 기록했고, 마지막은 ${dn(a[0].date)} ${clock(a[0].time)}이야`:f+' 기록은 없어'}
  const k=d||today(),e=k>today()?plans(k):eaten(k);return e.length?`${dn(k)}: ${e.map(m=>m.food).join(', ')}`:dn(k)+' 기록은 없어'}
+// 말로 지우기. 지운 것은 카드의 되돌리기로 살릴 수 있다
+let lastActs=[];
+async function erase(x){const t=today(),f=x.food,has=s=>s===f||Say.noq(s)===f,pick=l=>l.filter(o=>Kcal.split(o.food).some(has)).pop()||l.filter(o=>o.food.includes(f)).pop();
+ if(x.all)return{say:'한꺼번에는 못 지워. "라면 삭제해줘"처럼 하나씩 말해줘'};
+ if(!f){if(x.when||x.of!=='meal')return{say:'뭘 지울지 음식 이름도 같이 말해줘. "라면 삭제해줘"처럼'};
+  const l=lastActs.filter(c=>!c.off);if(!l.length)return{say:'방금 기록한 게 없어. "라면 삭제해줘"처럼 음식 이름으로 말해줘'};
+  const n=[];for(const c of l)if(await c.undo()){n.push(c.text);for(const o of log.m)if(o.u===c.undo){o.gone=1;delete o.u}}
+  lastMeals=lastMeals.filter(i=>D.meals.some(m=>m.id===i));save();rChat();return n.length?{ok:n.join(', ')+(l.some(c=>c.sub.includes('고침'))?' 고친 걸 되돌렸어':' 취소했어')}:null}
+ if(x.of==='wish'){const o=pick(D.wishes);if(!o)return{say:'찜에 '+nun(f)+' 없어'};if(!await del('wishes',o.id))return null;return{card:{text:o.food,sub:'찜에서 지움',back:1,undo:()=>put('wishes',o.id,clean(o))}}}
+ if(x.of==='plan'){const o=pick(D.plans.filter(p=>!p.eaten&&(x.date?p.date===x.date:p.date>=t)));if(!o)return{say:(x.date?dn(x.date)+' ':'')+'계획에 '+nun(f)+' 없어'};if(!await del('plans',o.id))return null;return{card:{text:o.food,sub:dn(o.date)+' '+o.slot+' 계획에서 지움',back:1,undo:()=>put('plans',o.id,clean(o))}}}
+ const d=okd(x.date)||t,o=pick(eaten(d));if(!o)return{say:`${dn(d)} 기록에 ${nun(f)} 없어`+(x.date?'':'. 다른 날이면 "어제 라면 삭제해줘"처럼 말해줘')};
+ const it=Kcal.split(o.food),i=it.findIndex(has),old=clean(o),pl=D.plans.find(p=>p.date===o.date&&p.eaten&&p.food===o.food);
+ if(it.length>1&&i>=0){if(!await put('meals',o.id,{...old,food:it.filter((y,j)=>j!==i).join(', ')}))return null;return{card:{text:it[i],sub:dn(o.date)+' '+clock(o.time)+' 기록에서 뺌',back:1,undo:()=>put('meals',o.id,old)}}}
+ if(it.length>1)return{say:o.food+' 중에 뭘 지울지 모르겠어. 기록에서 수정을 눌러줘'};
+ if(!await del('meals',o.id))return null;lastMeals=lastMeals.filter(k=>k!==o.id);if(pl)await run(()=>db.doc('plans/'+pl.id).update({eaten:false}));
+ return{card:{text:o.food,sub:dn(o.date)+' '+clock(o.time)+' 기록 지움',back:1,undo:async()=>{const ok=await put('meals',o.id,old);if(ok&&pl)await run(()=>db.doc('plans/'+pl.id).update({eaten:true}));return ok}}}}
+// 마지막으로 먹은 때
+function lastOf(x){const t=today();if(x.walk){const d=D.days.filter(o=>o.walk&&o.id<=t).map(o=>o.id).sort().pop();return d?`마지막으로 걸은 날은 ${ago(d)}이야`:'걷기 기록은 없어'}
+ const f=x.food,a=D.meals.filter(m=>m.date<=t&&(!f||m.food.includes(f))).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));if(!a.length)return f?f+' 기록은 없어':'아직 기록이 없어';
+ return f?`${f}: 마지막은 ${ago(a[0].date)} ${clock(a[0].time)}이야. 모두 ${a.length}번 기록했어`:`마지막은 ${ago(a[0].date)} ${clock(a[0].time)}에 먹은 ${a[0].food}`}
+const ago=d=>{const n=Math.round((Date.parse(today())-Date.parse(d))/864e5);return dn(d)+(n>1?` (${n}일 전)`:'')};
 const care=()=>{$('care').hidden=false;mood=null;clearTimeout(mt);feel('idle','말해줘서 고마워',2e9);push({care:1,x:1})};
 const known=f=>{const o=Kcal.one(f,own());return!!o.f||!!o.mine||D.meals.some(m=>Kcal.split(m.food).includes(f))||D.wishes.some(w=>w.food===f)};
 const exact=f=>{const n=f.replace(/\s/g,'');return FOODS.some(x=>x[0].split(';').includes(n))||f in own()||!!Kcal.one(f).sure};
@@ -541,18 +572,22 @@ async function talk(q){
  if(RISK.test(q)){prev=null;push({me:1,t:q,x:1});care();return true}
  push({me:1,t:q});const t=today(),pv=prev&&{open:1,...prev,plan:prev.plan||(/^내일/.test(prev.asked||'')?plus(t,1):null)};prev=null;
  const x=Say.parse(q,{today:t,plus,now:mins(hm()),prev:pv,known,exact});
+ if(x.type==='last'){reply('happy',lastOf(x),12000);return true}
+ if(x.type==='undo'){const e=await erase(x);if(!e)return false;if(e.card||e.ok)lastActs=[];if(e.card){cards.push(e.card);rCard();push({c:{text:e.card.text,sub:e.card.sub,meal:null,back:1},u:e.card.undo})}reply('idle',e.say||e.ok||'지웠어. 잘못 지웠으면 되돌리기를 눌러줘',9000);return true}
  if(x.type==='look'){reply('happy',look(x),12000);return true}
+ if(x.type==='total'){const d=okd(x.date)||t,k=kday(d);reply('happy',k.n?`${dn(d)} ${eaten(d).length}번 기록했고 ${Kcal.total(k.sum)}야`+(k.miss?` (계산 못 한 음식 ${k.miss}개는 빼고)`:''):dn(d)+' 기록은 없어',12000);return true}
+ if(x.type==='kcal'){const k=Kcal.meal({food:x.food},own());reply('happy',k.miss?x.food+' 칼로리는 몰라':`${x.food}: ${Kcal.say(k.sum)}`,12000);return true}
  if(x.type==='idea'){if(/내일/.test(q))tomorrow();else{const o=[...new Set([...D.wishes.map(w=>w.food),...often(slotOf(hm()))])].slice(0,3);reply('happy',o.length?o.join(', ')+' 중에 어때?':'먹고 싶은 걸 찜에 적어두면 여기서 골라줄게',9000)}return true}
  if(x.type==='ask'||x.type==='yes'){const pl=x.plan||pv?.plan,a=pl?'뭐 먹을 거야?':'뭐 먹었어?';prev={asked:a,t:x.t,plan:pl?x.t?.date||pv?.plan||t:null};reply('idle',a,30000);return true}
  if(x.type==='maybe'){prev={sure:{...x.a}};reply('idle',x.a.food+' 먹은 거야?',30000);return true}
  if(x.type==='no'){reply('idle','알겠어. 먹으면 말해줘',5000);return true}
- if(x.type==='act'){for(const a of x.actions.slice(0,6)){if(a.food)a.food=Kcal.split(a.food).join(', ');const c=await act(a);if(c)cards.push(c)}rCard();
-  if(cards.length){const m=cards.filter(c=>c.meal&&!c.sub.includes('고침'));for(const c of cards)push({c:{text:c.text,sub:c.sub,meal:c.meal||null},u:c.undo});if(m.length){feed(m[m.length-1].text);push({t:'기록했어. 나도 같이 먹을게'})}else reply('happy',cards[0].sub.includes('고침')?'고쳤어':cards[0].text==='30분 걷기'?'산책 좋았어!':cards[0].text+' 적어뒀어',5000);return true}}
+ if(x.type==='act'){const say=[];for(const a of x.actions.slice(0,6)){let f=a.food?Kcal.split(a.food):[];if(a.do==='eat'){for(const m of f.filter(Say.med)){const c=await act({...a,do:'check',food:m});if(c?.none)say.push(`체크리스트에 ${c.none} 항목이 없어. 오늘 화면의 "+ 추가"에서 만들면 말로 체크할게`);else if(c?.done)say.push(nun(c.done)+' 이미 체크돼 있어');else if(c)cards.push(c)}const n=f.length;f=f.filter(y=>!Say.med(y));if(n&&!f.length)continue}if(a.food)a.food=f.join(', ');const c=await act(a);if(c?.say)say.push(c.say);else if(c?.done)say.push(nun(c.done)+' 이미 체크돼 있어');else if(c?.none)say.push(a.do==='check'?`체크리스트에 ${c.none} 항목이 없어. 오늘 화면의 "+ 추가"에서 만들면 말로 체크할게`:c.none==='many'?'음식이 여러 개라 어떤 건지 모르겠어. 기록에서 수정을 눌러줘':'고칠 기록이 없어');else if(c)cards.push(c)}for(const c of cards){const u=c.undo;c.undo=async()=>{const ok=await u();if(ok)c.off=1;return ok}}if(cards.length)lastActs=[...cards];rCard();
+  if(cards.length){const m=cards.filter(c=>c.meal&&!c.sub.includes('고침'));for(const c of cards)push({c:{text:c.text,sub:c.sub,meal:c.meal||null,...(c.back?{back:1}:{})},u:c.undo});if(m.length){feed(m[m.length-1].text);push({t:'기록했어. 나도 같이 먹을게'})}else reply('happy',cards[0].sub.includes('고침')?'고쳤어':cards[0].text==='30분 걷기'&&!cards[0].back?'산책 좋았어!':cards[0].check?cards[0].text+(cards[0].check===2?' 체크 뺐어':' 체크했어'):cards[0].text+' 적어뒀어',5000);for(const y of say)reply('idle',y,9000);return true}if(say.length){for(const y of say)reply('idle',y,9000);return true}}
  reply('idle','"6시에 샐러드 먹음"처럼 말해주면 기록할게',8000);return true;
 }
 $('talk').onsubmit=async e=>{e.preventDefault();const q=$('tin').value.trim();if(!q||$('tgo').disabled)return;$('tgo').disabled=true;count('quick');try{if(await talk(q)&&$('tin').value.trim()===q)$('tin').value=''}finally{$('tgo').disabled=false}};
 $('carex').onclick=()=>{$('care').hidden=true;mood=null;rPet()};
-$('card').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.pk)return pkSet(b.dataset);if(b.dataset.cedit){const m=D.meals.find(o=>o.id===cards[b.dataset.cedit]?.meal);cards=[];rCard();m&&open(m)}else{const c=cards[b.dataset.cundo];b.disabled=true;if(c&&await c.undo()){cards=cards.filter(o=>o!==c);rCard();if(c.meal)lastMeals=lastMeals.filter(i=>D.meals.some(m=>m.id===i));feel('idle','취소했어',3000)}else b.disabled=false}};
+$('card').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.pk)return pkSet(b.dataset);if(b.dataset.cedit){const m=D.meals.find(o=>o.id===cards[b.dataset.cedit]?.meal);cards=[];rCard();m&&open(m)}else{const c=cards[b.dataset.cundo];b.disabled=true;if(c&&await c.undo()){cards=cards.filter(o=>o!==c);rCard();if(c.meal)lastMeals=lastMeals.filter(i=>D.meals.some(m=>m.id===i));feel('idle',c.back?'되돌렸어':'취소했어',3000)}else b.disabled=false}};
 
 // 하루치 대화창: 두 입력 방식의 말이 모두 여기에 남고, 힘들다는 말(x)은 저장하지 않는다
 let log={d:today(),m:[]},busy=false;try{const o=JSON.parse(localStorage.getItem('chat'));if(o?.d===log.d&&Array.isArray(o.m))log={d:o.d,m:o.m.map((m,i)=>({...m,id:m.id||id()+i,at:m.at||Date.now()-1e6+i}))}}catch(e){}
@@ -574,7 +609,7 @@ function reply(st,say,ms){feel(st,say,ms);push({t:say})}
 function rChat(down){if(!$('chat').open)return;const el=$('clog'),y=el.scrollTop;
  el.innerHTML=log.m.map((o,i)=>{if(o.care)return`<li>${[...$('care').querySelectorAll('p')].map(p=>p.innerHTML).join('<br>')}</li>`;
   if(o.op)return`<li class="op chips">${o.op.map(f=>`<button data-op="${esc(f)}">${esc(f)}</button>`).join('')}</li>`;
-  if(o.c){const m=o.c.meal&&D.meals.find(x=>x.id===o.c.meal),gone=o.gone||o.c.meal&&got.meals&&!m;return`<li class="cd"><span>${esc(m?m.food:o.c.text)}<small>${gone?'취소됨':esc(m?dn(m.date)+' '+clock(m.time)+' 기록':o.c.sub)}</small>${m&&!gone?kmeal(m):''}</span>${m?`<button data-ce="${esc(m.id)}">수정</button>`:''}${!gone&&(o.u||m)?`<button data-cu="${i}">취소</button>`:''}${m&&!gone&&i>=log.m.length-5?mchips(m.id):''}</li>`}
+  if(o.c){const m=o.c.meal&&D.meals.find(x=>x.id===o.c.meal),gone=o.gone||o.c.meal&&got.meals&&!m;return`<li class="cd"><span>${esc(m?m.food:o.c.text)}<small>${gone?o.c.back?'되돌림':'취소됨':esc(m?dn(m.date)+' '+clock(m.time)+' 기록':o.c.sub)}</small>${m&&!gone?kmeal(m):''}</span>${m?`<button data-ce="${esc(m.id)}">수정</button>`:''}${!gone&&(o.u||m)?`<button data-cu="${i}">${o.c.back?'되돌리기':'취소'}</button>`:''}${m&&!gone&&i>=log.m.length-5?mchips(m.id):''}</li>`}
   return`<li class="${o.me?'me':''}">${esc(o.t)}</li>`}).join('')+(busy?'<li>...</li>':'');el.scrollTop=down?el.scrollHeight:y}
 function openChat(){fresh();$('chat').showModal();greet();rPet();rChat(true);size()}
 function size(){const v=window.visualViewport;if(v&&$('chat').open){$('chat').style.height=Math.round(v.height)+'px';$('clog').scrollTop=$('clog').scrollHeight}}
@@ -590,7 +625,7 @@ $('cform').onsubmit=async e=>{e.preventDefault();const q=$('cin').value.trim();i
 $('clog').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const x=b.dataset;if(x.pk)return pkSet(x);
  if(x.ce){const m=D.meals.find(o=>o.id===x.ce);m&&open(m)}
  else if(x.op){b.disabled=true;prev=null;const c=await act({do:'plan',food:x.op,date:plus(today(),1),slot:'저녁'});if(c){push({c:{text:c.text,sub:c.sub,meal:null},u:c.undo});reply('happy','내일 '+c.text+' 기대돼',5000)}else b.disabled=false}
- else if(x.cu){b.disabled=true;const o=log.m[x.cu];if(o&&await(o.u?o.u():del('meals',o.c.meal))){o.gone=1;delete o.u;cards=[];rCard();save();feel('idle','취소했어',3000);rChat()}else b.disabled=false}};
+ else if(x.cu){b.disabled=true;const o=log.m[x.cu];if(o&&await(o.u?o.u():del('meals',o.c.meal))){o.gone=1;delete o.u;cards=[];rCard();save();feel('idle',o.c.back?'되돌렸어':'취소했어',3000);rChat()}else b.disabled=false}};
 
 const note=m=>{$('note').textContent=m;$('note').hidden=!m};
 // 저장소: 기록을 이 폰의 브라우저 저장 공간에만 둔다
