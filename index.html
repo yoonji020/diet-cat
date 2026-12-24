@@ -50,7 +50,7 @@ input,select{width:100%;height:48px;border:1.5px solid var(--line);border-radius
 <style>
 .band{background:var(--band);color:var(--on);padding:calc(22px + env(safe-area-inset-top)) 0 26px}
 .top{display:flex;justify-content:space-between;align-items:center}
-.top button{background:var(--btn);color:var(--bton);font-size:15px}
+.top{gap:8px}.top h1{font-size:clamp(19px,6.6vw,30px);white-space:nowrap}.top>div{display:flex;gap:6px;flex:none}.top button{background:var(--btn);color:var(--bton);font-size:15px;padding-inline:clamp(9px,3.4vw,14px)}
 #stage{position:relative;width:min(100%,360px);margin:10px auto 0}#plate{display:block;width:100%}
 .pet{position:relative;display:block;aspect-ratio:1}.pet img{width:100%;height:100%;object-fit:contain;display:block}
 #pet{position:absolute;inset:0;width:100%;height:100%;padding:0;min-height:0;border-radius:50%;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -78,12 +78,12 @@ input,select{width:100%;height:48px;border:1.5px solid var(--line);border-radius
 #rg{transform-origin:150px 150px}#rout{text-align:center;font-size:24px;font-weight:800;line-height:1.3;min-height:64px;display:grid;place-content:center}#rout small{font-size:15px;font-weight:500;color:var(--soft)}
 </style>
 <div class="band"><div class="w">
- <div class="top"><h1 id="tdate">오늘</h1><button id="openpet">꾸미기</button></div>
+ <div class="top"><h1 id="tdate">오늘</h1><div><button id="openset">설정</button><button id="openpet">꾸미기</button></div></div>
  <div id="stage"><svg id="plate" viewBox="0 0 340 340" role="img" aria-label="24시간 접시 시계"></svg><button id="pet" class="pet" aria-label="고양이 쓰다듬기"><img id="petimg" src="c-gray.png" alt=""></button></div>
  <button type="button" id="say" aria-live="polite"></button><form id="talk"><input id="tin" maxlength="200" placeholder="6시에 샐러드 먹음" aria-label="고양이에게 말하기" autocomplete="off" enterkeyhint="send"><button id="tgo">말하기</button></form>
  <ul id="card" aria-live="polite"></ul>
  <div id="care" role="status" hidden><p>먹은 걸 토하거나 굶게 되는 일, 또는 마음이 많이 힘든 일이라면 혼자 버티지 않았으면 좋겠어. 가까운 사람이나 병원에 지금 상태를 그대로 말해줘.</p><p>정신건강 위기상담 <a href="tel:1577-0199">1577-0199</a><br>자살예방 상담 <a href="tel:109">109</a><br>몸이 위급하면 <a href="tel:119">119</a></p><button type="button" id="carex" class="line">닫기</button></div>
- <div class="cap"><span id="cap"></span><button id="openset">설정</button></div>
+ <div class="cap"><span id="cap"></span></div>
 </div></div>
 <div class="w">
  <div class="hd"><h2>오늘 체크</h2><button type="button" id="ckadd" class="line" aria-label="체크 항목 추가하고 고치기">+ 추가</button></div><ul id="checks"></ul>
@@ -157,9 +157,9 @@ dialog label{display:block;font-size:15px;color:var(--soft);margin-top:12px}dial
 <div class="act"><button type="button" id="ddel" class="line">삭제</button><button type="button" id="dx" class="line">닫기</button><button class="main">저장</button></div></form></dialog>
 
 <dialog id="set" aria-labelledby="sh"><form id="sform"><h2 id="sh">설정</h2>
-<label class="ck"><input id="son" type="checkbox"><span>공복 시간 표시<small>먹지 않는 시간을 시계에 회색으로 보여줘</small></span></label>
+<label style="display:block">자주 가는 카페<select id="scafe"></select></label><p class="soft" style="margin-top:6px">정해두면 "카페라떼"라고만 적어도 그 가게 메뉴로 계산해. 이미 적은 기록은 그대로야.</p>
+<label class="ck" style="margin-top:10px"><input id="son" type="checkbox"><span>공복 시간 표시<small>먹지 않는 시간을 시계에 회색으로 보여줘</small></span></label>
 <div id="stime" class="two"><label>공복 시작<input id="sstart" type="time" required></label><label>공복 끝<input id="send" type="time" required></label></div>
-<label style="margin-top:14px;display:block">자주 가는 카페<select id="scafe"></select></label><p class="soft" style="margin-top:6px">정해두면 "카페라떼"라고만 적어도 그 가게 메뉴로 계산해. 이미 적은 기록은 그대로야.</p>
 <h2 style="margin-top:24px">백업</h2><p class="soft">기록은 이 폰에만 저장돼. 폰을 바꾸거나 앱을 지우기 전에 내보내 둬.</p>
 <div class="act" style="margin-top:10px"><button type="button" id="bout" class="line" style="flex:1">내보내기</button><button type="button" id="bin" class="line" style="flex:1">불러오기</button><input id="bfile" type="file" accept="application/json,.json" hidden></div>
 <button type="button" id="howto" class="line" style="width:100%;margin-top:8px" hidden>홈 화면에 추가하는 법</button>
