@@ -297,27 +297,58 @@ const FOODS=[
 ["들기름막국수", 560, "400g", "1그릇", [84.0, 15.0, 18.0, 6.0]]];
 // 글에서 음식과 양을 알아듣고 대략의 칼로리를 돌려준다. 음식 이름은 뒤쪽 낱말을 기준으로 가장 길게 맞는 것을 고른다
 window.Kcal=(()=>{
-const clean=s=>String(s||'').replace(/\([^)]*\)/g,' ').replace(/\s+/g,' ').trim(),norm=s=>clean(s).toLowerCase().replace(/[\s\-_.!?~'"]/g,'');
+const clean=s=>String(s||'').replace(/\([^)]*\)/g,' ').replace(/\s+/g,' ').trim(),same=s=>s.replace(/달걀/g,'계란').replace(/마끼/g,'마키').replace(/마키아토/g,'마키아또').replace(/캐러멜|캬라멜|캐라멜/g,'카라멜').replace(/까페/g,'카페').replace(/라테/g,'라떼').replace(/바게트/g,'바게뜨').replace(/크로와상/g,'크루아상'),norm=s=>same(clean(s).toLowerCase().replace(/[\s\-_.!?~'"]/g,''));
 const split=s=>clean(s).split(/\s*[,+·&\n]\s*|\s*(?<!\d)\/\s*|(?:이랑|랑|하고)\s+|(?<![사모다호])과\s+|와\s+/).map(x=>x.trim()).filter(Boolean);
 const NUM={반:.5,한:1,하나:1,두:2,둘:2,세:3,셋:3,네:4,넷:4,다섯:5,여섯:6,일곱:7,여덟:8,아홉:9,열:10},PC='개 알 조각 쪽 장 토막 송이 마리'.split(' ');
 const U='개|알|조각|쪽|장|토막|송이|마리|줄|잔|컵|그릇|공기|인분|접시|캔|병|봉지|봉|판|스푼|숟갈|숟가락|입|kg|ml|g|l',QT=new RegExp('(?:(\\d+)\\s*/\\s*(\\d+)|(\\d+(?:\\.\\d+)?)|(?:^|(?<=\\s))('+Object.keys(NUM).join('|')+'))\\s*('+U+')(?![a-z가-힣])(\\s*반)?','i');
-const LIST=FOODS.flatMap(([n,k,g,u,v])=>{const f={n:n.split(';')[0].replace('+',' '),k,g,u,v,c:parseInt(u)||1,w:u.replace(/^[\d]+/,'')};return n.split(';').map(a=>({t:a.toLowerCase().split('+'),f}))});
-const ONE='빵밥죽국전회떡차잼햄';
-function find(raw){const n=norm(raw);if(!n)return null;let best=null,bs=0;
- for(const{t,f}of LIST){const a=t[t.length-1];if(!n.endsWith(a)||!t.every(x=>n.includes(x)))continue;if(a.length===1&&n!==a&&!ONE.includes(a)&&!raw.toLowerCase().endsWith(' '+a))continue;const s=t.join('').length+(t.length>1?.5:0)+(n===t.join('')?100:0);if(s>bs){bs=s;best=f}}return best}
+const mk=(ref,n,k,g,u,v,x)=>({ref,n,k,g,u,v,c:parseInt(u)||1,w:u.replace(/^[\d]+/,''),...x}),REF=new Map,T=[],EX=new Map;
+const add=(f,al,o)=>{REF.set(f.ref,f);for(const a of al){const t=same(a.toLowerCase()).split('+');T.push({t,l:t.join('').length,f,...o});const e=t.join('');if(!EX.has(e))EX.set(e,f)}};
+for(const[n,k,g,u,v]of FOODS){const al=n.split(';'),nm=al[0].replace('+',' ');add(mk('=|'+nm,nm,k,g,u,v),al,{r:0})}
+// 요리와 원재료: 별칭|이름|kcal|g|탄,단,지,식이섬유|단위(원재료만)
+for(const l of typeof MORE==='string'?MORE.split('\n'):[]){const[a,n,k,g,v,u]=l.split('|');add(mk('+|'+n,n,+k,g+'g',u||'1인분',v.split(',').map(Number)),[a||n.replace(/[\s\-_.!?~'"]/g,'')],{r:u?2:1})}
+// 가게 메뉴: 이름|단위|크기~양~kcal~영양소;...
+const SHOP=[],bare=(s,b)=>{let x=s;for(const a of b.al)if(x.startsWith(a)&&x.length>a.length+1){x=x.slice(a.length);break}return x.replace(/^카페(?=라떼|아메리카노)/,'').replace(/(.{2,})아이스크림$/,'$1')};
+for(const n in typeof BRAND==='object'?BRAND:{}){const[al,rows]=BRAND[n],b={n,al:al.split(';').sort((a,b)=>b.length-a.length),it:[]};
+ for(const l of rows.split('\n')){const[m,u,vs]=l.split('|'),hot=u==='1잔',V=vs.split(';').map(x=>{const[lab,g,k,v]=x.split('~');return mk(`${n}|${m}|${lab}`,(m.startsWith(n)?m:n+' '+m)+(lab?` (${lab})`:''),+k,g+(hot?'ml':'g'),u,v.split(',').map(Number),{lab,shop:n,menu:m})});for(const f of V){f.vs=V;REF.set(f.ref,f)}const e=norm(m);b.it.push({m,e:e||same(m.toLowerCase().replace(/\s/g,'')),s:bare(e,b),V,hot})}SHOP.push(b)}
+const ONE='빵밥죽국전회떡차잼햄',SW='숏|톨|그란데|벤티|맥스|레귤러|라지|점보|엑스트라|빽사이즈',HOT=/(^|\s)(핫(?!초코|도그|케이크|윙|바|칠리)|따뜻한|따듯한|뜨거운|뜨아$|hot\s)/i,ICE=/(^|\s)(아이스(?!크림|티|홍시)|차가운|시원한|아아$|ice\s)|\s아이스$/i,SZ=new RegExp('(?:^|\\s)('+SW+')(?:\\s*사이즈)?(?=\\s|$)');
+const HOT2=/\s핫$/;
+// 글에 적힌 아이스/핫, 크기에 맞는 것. 안 적었으면 첫 번째
+function vary(V,raw){let a=V;const f=g=>{const b=a.filter(g);if(b.length)a=b};if(HOT.test(raw)||HOT2.test(raw))f(x=>x.lab.includes('핫'));else if(ICE.test(raw))f(x=>x.lab.includes('아이스'));const z=raw.match(SZ);if(z)f(x=>x.lab.includes(z[1]));return a.find(x=>!/반 개|분의|작은|큰/.test(x.lab))||a[0]}
+const strip=s=>(' '+s).replace(/\s뜨아$|\s아아$/,' 아메리카노').replace(HOT,' ').replace(HOT2,'').replace(ICE,' ').replace(SZ,' ').replace(/\s+/g,' ').trim();
+function shop(name){const s=name.toLowerCase().replace(/\s+/g,' ').trim(),n=s.replace(/\s/g,'');for(const b of SHOP)for(const a of b.al)if(n.startsWith(a)){let i=0,j=0;while(j<a.length){if(s[i]!==' ')j++;i++}const rest=s.slice(i);if(a.length<3&&rest&&rest[0]!==' '&&!/^(에서|꺼|거|의)\s/.test(rest))continue;const r=strip(rest.replace(/^\s*(에서|꺼|거|의)(?=\s)/,''));if(r)return{b,r}}return null}
+const sub=(q,e)=>{let i=0;for(const c of e)if(c===q[i])i++;return i===q.length};
+function menu(b,r,tight){const q=norm(r),s=bare(q,b);if(!q)return null;const by=f=>b.it.filter(f).sort((x,y)=>x.e.length-y.e.length)[0];
+ let m=by(i=>i.e===q)||by(i=>i.s===s);if(m)return{m,sure:1};if(tight)return null;
+ if(EX.has(q)&&s.length<4)return null;m=s.length>1&&(by(i=>i.e.endsWith(s)&&i.e.length-s.length<4)||by(i=>i.s[0]===s[0]&&sub(s,i.s)&&i.s.length-s.length<4)||!core(r)&&by(i=>i.e.includes(s)));return m?{m}:null}
+function core(raw){const n=norm(raw);if(!n)return null;if(EX.has(n))return{f:EX.get(n),sure:1};let best=null,bs=0;
+ for(const{t,l,f,r}of T){const a=t[t.length-1];if(l<bs||!n.endsWith(a)||!t.every(x=>n.includes(x)))continue;if(a.length===1&&(r||!ONE.includes(a)&&!raw.toLowerCase().endsWith(' '+a)))continue;if(r===2&&!raw.endsWith(' '+f.n))continue;const s=l+(t.length>1?.5:0)-r*.1;if(s>bs){bs=s;best=f}}return best&&{f:best}}
+const memo=new Map;
+function look(raw,cafe){const k=raw+'|'+(cafe||'');if(memo.has(k))return memo.get(k);let o=null;const h=shop(raw);
+ if(h){const m=menu(h.b,h.r);o=m?{f:vary(m.m.V,raw),sure:m.sure}:core(h.r)&&{f:core(h.r).f}}
+ else{const s=strip(raw)||raw,b=cafe&&SHOP.find(b=>b.n===cafe),m=b&&menu(b,s,1);
+  if(m&&m.m.hot)o={f:vary(m.m.V,raw),sure:1,cafe:1};else{o=core(raw)||core(s);if(!o){const q=norm(s);if(q.length>2)for(const b of SHOP){const i=b.it.find(i=>i.e===q||i.s===q);if(i){o={f:vary(i.V,raw)};break}}}}}
+ if(memo.size>4000)memo.clear();memo.set(k,o);return o}
+const find=(raw,cafe)=>look(clean(raw),cafe)?.f||null;
+// 이름이 비슷한 음식. 가게 이름이 있으면 그 가게 메뉴에서만 찾는다
+function near(raw,cafe,cur,max=3){raw=qty(clean(raw)).name;const h=shop(raw),r=h?h.r:strip(raw)||raw,q=norm(r),c=[];if(q.length<2)return[];const now=cur?.vs?cur.menu:cur?.n;
+ const score=(e,s)=>{if(e===q||s===q)return 20;if(e.includes(q))return 12-(e.length-q.length)*.3+(e.endsWith(q)?1:0);if(e.length>2&&q.endsWith(e))return 6+e.length;if(e.length<3&&e!==q)return 0;let i=0;while(i<e.length&&i<q.length&&e[e.length-1-i]===q[q.length-1-i])i++;let j=0;while(j<e.length&&j<q.length&&e[j]===q[j])j++;return i>1&&j>1?5+i+j-e.length*.2:j>2?4+j-e.length*.2:0};
+ const bs=h?[h.b]:SHOP.filter(b=>b.n===cafe);for(const b of bs)for(const i of b.it){const v=score(i.e,i.s);if(v)c.push([v+(h?0:1),vary(i.V,raw)])}
+ if(!h)for(const{t,f,r:k}of T){const v=score(t.join(''),'');if(v)c.push([v-k*1.5,f])}else{const g=core(h.r);if(g)c.push([3,g.f])}
+ const out=[],seen=new Set([cur?.shop?cur.shop+now:now]);for(const[,f]of c.sort((a,b)=>b[0]-a[0])){const k=f.shop?f.shop+f.menu:f.n;if(seen.has(k))continue;seen.add(k);out.push(f);if(out.length>=max)break}return out}
 function qty(s){let q=1,u='',r=s;const m=s.match(QT);
  if(m){q=m[1]?+m[1]/(+m[2]||1):m[3]?+m[3]:NUM[m[4]];if(m[6])q+=.5;u=m[5].toLowerCase();r=(s.slice(0,m.index)+' '+s.slice(m.index+m[0].length)).trim()}
  else{const h=s.match(/^(.+?)\s+(반|조금|약간|쪼금|많이|곱빼기|곱배기)$/)||s.match(/^(.+)(곱빼기|곱배기)$/);if(h){r=h[1];q=/반|조금|약간|쪼금/.test(h[2])?.5:1.5}}
- r=r.replace(/^(반)\s+/,()=>{q*=.5;return''}).replace(/\s+(아이스|핫|톨|그란데|벤티|정도|쯤|먹음|먹었어|마심|마셨어)$/g,'').trim();return{q,u,name:r}}
-function one(raw,own={}){const{q,u,name}=qty(raw),key=name.replace(/\s+/g,' ')||raw;
+ r=r.replace(/^(반)\s+(?=\S)/,()=>{q*=.5;return''}).replace(/(\s+(아이스|핫|숏|톨|그란데|벤티|맥스|레귤러|라지|점보|엑스트라|빽사이즈|정도|쯤|먹음|먹었어|마심|마셨어))+$/g,'').trim();return{q,u,name:r}}
+// own: 직접 넣은 1인분 kcal, pick: 골라둔 음식 {이름:ref}, cafe: 자주 가는 카페
+function one(raw,own={},pick,cafe){raw=clean(raw);const{q,u,name}=qty(raw),key=name.replace(/\s+/g,' ')||raw;
  if(Object.hasOwn(own,key))return{key,k:own[key]*q,q,mine:true};
- const f=find(name);if(!f)return{key,k:null,q};
+ const w=raw.replace(QT,' ').replace(/\s+/g,' ').trim(),g=pick&&Object.hasOwn(pick,key)&&REF.get(pick[key]),l=g?{f:g,sure:1}:look(name,cafe),f=g||l&&(l.f.vs?vary(l.f.vs,w):l.f);if(!f)return{key,k:null,q};
  let x=q;if(u==='g'||u==='ml')x=q/parseFloat(f.g);else if(u==='kg'||u==='l')x=q*1000/parseFloat(f.g);else if(u==='판')x=q*4;else if(u==='마리'&&/치킨/.test(f.n))x=q*3;else if(/스푼|숟/.test(u))x=f.w==='스푼'?q:q*.1;else if(u==='입')x=q*.1;else if(PC.includes(u)&&PC.includes(f.w)||u===f.w)x=q/f.c;else if(PC.includes(u)&&/접시|봉/.test(f.w))x=q*(f.w==='봉'?.05:.2);else if(/조각|알/.test(u)&&f.w==='줄')x=q*.1;
- return{key,k:f.k*x,q:x,f}}
+ return{key,k:f.k*x,q:x,f,sure:!!l.sure,cafe:!!l.cafe}}
 // m: {food, q:{이름:배수}} → 항목 목록과 합계
-function meal(m,own){const it=split(m.food).map(r=>{const o=one(r,own),x=m.q?.[o.key]||1;return{...o,raw:r,x,k:o.k===null?null:o.k*x}});return{it,sum:it.reduce((a,o)=>a+(o.k||0),0),miss:it.filter(o=>o.k===null).length}}
+function meal(m,own){const it=split(m.food).map(r=>{const o=one(r,own,m.p),x=m.q?.[o.key]||1;return{...o,raw:r,x,k:o.k===null?null:o.k*x}});return{it,sum:it.reduce((a,o)=>a+(o.k||0),0),miss:it.filter(o=>o.k===null).length}}
 const say=k=>k<5?'0kcal':'약 '+(Math.round(k/10)*10).toLocaleString('ko-KR')+'kcal',total=k=>k<5?'0kcal':'약 '+(k<200?Math.round(k/10)*10:Math.round(k/100)*100).toLocaleString('ko-KR')+'kcal';
 // 탄단지와 식이섬유(g). 칼로리를 직접 넣은 음식은 이름이 비슷한 음식이나 골라둔 음식(sim)의 비율로 계산한다
 const like=(o,sim={})=>o.f||find((sim[o.key]||''))||find(o.key);
 function nut(m,own,sim){const r={c:0,p:0,f:0,d:0,miss:0,n:0};for(const o of meal(m,own).it){r.n++;const f=like(o,sim);if(!f||o.k===null){r.miss++;continue}if(!f.k)continue;const x=o.k/f.k;r.c+=f.v[0]*x;r.p+=f.v[1]*x;r.f+=f.v[2]*x;r.d+=f.v[3]*x}return r}
-return{split,one,meal,say,total,find,like,nut}})();
+return{split,one,meal,say,total,find,like,nut,near,tidy:s=>SHOP.reduce((s,b)=>b.al.reduce((s,a)=>s.replace(new RegExp('('+a+')(에서|꺼|거)\\s+','gi'),'$1 '),s),s),get:r=>REF.get(r)||null,vary:(f,raw)=>f?.vs?vary(f.vs,raw):f,said:raw=>HOT.test(raw)||HOT2.test(raw)||ICE.test(raw)||SZ.test(raw),cafes:SHOP.filter(b=>b.it.filter(i=>i.hot).length>40).map(b=>b.n)}})();
